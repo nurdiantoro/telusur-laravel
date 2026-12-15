@@ -7,6 +7,24 @@ use Illuminate\Support\Facades\Route;
 // Homepage
 Route::get('/', [FrontendController::class, 'index'])->name('home');
 
+// XML Sitemap
+Route::get('/sitemap.xml', function () {
+    $posts = Post::query()
+        ->where('status', 'published')
+        ->whereNotNull('slug')
+        ->whereHas('category', function ($query) {
+            $query->whereNotNull('slug');
+        })
+        ->with('category:id,slug')
+        ->orderByDesc('publish_time')
+        ->get();
+
+    return response()
+        ->view('sitemap', compact('posts'))
+        ->header('Content-Type', 'application/xml');
+})->name('sitemap');
+
+
 // Static Pages
 Route::get('/kebijakan', [FrontendController::class, 'kebijakan'])->name('kebijakan');
 Route::get('/pedoman', [FrontendController::class, 'pedoman'])->name('pedoman');
@@ -29,21 +47,3 @@ Route::get('/{category}/{slug}', [FrontendController::class, 'postDetail'])->nam
 // Method POST
 Route::post('/comment/{post_id}', [FrontendController::class, 'postComment'])->name('post.comment');
 Route::post('/subscriber', [FrontendController::class, 'postSubscriber'])->name('post.subscriber');
-
-
-// XML Sitemap
-Route::get('/sitemap.xml', function () {
-    $posts = Post::query()
-        ->where('status', 'published')
-        ->whereNotNull('slug')
-        ->whereHas('category', function ($query) {
-            $query->whereNotNull('slug');
-        })
-        ->with('category:id,slug')
-        ->orderByDesc('publish_time')
-        ->get();
-
-    return response()
-        ->view('sitemap', compact('posts'))
-        ->header('Content-Type', 'application/xml');
-})->name('sitemap');
