@@ -21,7 +21,7 @@ Route::get('/sitemap.xml', function () {
 
     return response()
         ->view('sitemap', compact('posts'))
-        ->header('Content-Type', 'application/xml');
+        ->header('Content-Type', 'application/xml; charset=utf-8');
 })->name('sitemap');
 
 
