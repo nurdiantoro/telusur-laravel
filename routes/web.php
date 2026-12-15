@@ -7,9 +7,29 @@ use Illuminate\Support\Facades\Route;
 // Homepage
 Route::get('/', [FrontendController::class, 'index'])->name('home');
 
-// XML Sitemap
+// Sitemap Index
 Route::get('/sitemap.xml', function () {
-    $posts = Post::query()
+    $totalPosts = Post::query()
+        ->where('status', 'published')
+        ->whereNotNull('slug')
+        ->whereHas('category', function ($query) {
+            $query->whereNotNull('slug');
+        })
+        ->count();
+
+    $perPage = 10000;
+    $totalPages = (int) ceil($totalPosts / $perPage);
+
+    return response()
+        ->view('sitemap-index', compact('totalPages'))
+        ->header('Content-Type', 'application/xml; charset=utf-8');
+})->name('sitemap');
+
+// Sitemap Artikel per halaman
+Route::get('/sitemap-posts-{page}.xml', function ($page) {
+    $perPage = 10000;
+
+    $query = Post::query()
         ->where('status', 'published')
         ->whereNotNull('slug')
         ->whereHas('category', function ($query) {
@@ -17,12 +37,21 @@ Route::get('/sitemap.xml', function () {
         })
         ->with('category:id,slug')
         ->orderByDesc('publish_time')
+        ->orderByDesc('id');
+
+    $totalPages = (int) ceil((clone $query)->count() / $perPage);
+
+    abort_if((int) $page < 1 || (int) $page > $totalPages, 404);
+
+    $posts = $query
+        ->forPage((int) $page, $perPage)
         ->get();
 
     return response()
-        ->view('sitemap', compact('posts'))
+        ->view('sitemap-posts', compact('posts'))
         ->header('Content-Type', 'application/xml; charset=utf-8');
-})->name('sitemap');
+})->where('page', '[0-9]+');
+
 
 
 // Static Pages
